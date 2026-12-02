@@ -9,7 +9,7 @@ const DB = require("./flatdb");
 
 const photos = require("./db/parsed");
 
-const { getImage, getStock, getCrypto, getWeather } = require("./utils");
+const { getImage, getStock, StockUpstreamError, getCrypto, getWeather } = require("./utils");
 
 const app = new Koa();
 const router = new Router();
@@ -49,8 +49,16 @@ const stockBySymbol = async (ctx) => {
     console.log("serving from cache");
     data = cached;
   } else {
-    data = await getStock(symbol, market);
-    db.set(`${symbol}-${market}`, data);
+    try {
+      data = await getStock(symbol, market);
+    } catch (error) {
+      if (!(error instanceof StockUpstreamError)) throw error;
+      console.error("Stock upstream failure:", error.message, error.cause?.message || "");
+      ctx.status = 502;
+      ctx.body = "Stock data temporarily unavailable";
+      return;
+    }
+    if (data) db.set(`${symbol}-${market}`, data);
   }
 
   if (!data) {

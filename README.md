@@ -13,7 +13,9 @@ PORT=3000 npm start
 
 `GET /` returns `Hello!`. `GET /version` keeps the existing API value `0.0.7`; it is independent of the package version. `GET /deploy-revision.txt` returns the full build SHA from `APP_REVISION`, and `GET /healthz` returns the same revision in JSON. Photo, stock, crypto, and weather routes remain under `/v1/`.
 
-The stock cache lasts 60 seconds. Set `CACHE_FILE=/data/cache.json` to store it in the project-owned mounted data directory. It is disposable: missing or malformed data is recreated, and writes use an atomic rename. The historical photo dataset in `db/parsed.json` is committed to the repository.
+Stocks use Yahoo Finance's public chart JSON feed, with regular-session prices and changes against the previous trading session's close. The existing JSON fields and `?format=text` are preserved. `TSE`/`TSX` symbols use the `.TO` suffix, `TSX-V` uses `.V`, and US share classes such as `BRK.B` use `BRK-B`. The optional market still defaults to `NYSE` in the response. The feed requires no API key, but is unofficial and may be rate limited. Provider HTTP errors, timeouts (10 seconds), and malformed or incomplete quotes return `502`; unsupported markets and confirmed unknown symbols return `404`.
+
+Successful stock quotes are cached for 60 seconds; failures are not cached. Set `CACHE_FILE=/data/cache.json` to store the cache in the project-owned mounted data directory. It is disposable: missing or malformed data is recreated, and writes use an atomic rename. The historical photo dataset in `db/parsed.json` is committed to the repository.
 
 ## Deploy
 
